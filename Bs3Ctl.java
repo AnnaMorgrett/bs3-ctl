@@ -13,7 +13,11 @@ public class Bs3Ctl {
     static final UUID CH_WRITE = UUID.fromString("0000a001-0000-1000-8000-00805f9b34fb");
     static final UUID CH_NOTIFY = UUID.fromString("0000a002-0000-1000-8000-00805f9b34fb");
 
+    static volatile boolean connected = false;
+    static volatile boolean disconnecting = false;
     static volatile boolean gotTelemetry = false;
+    static volatile int exitCode = 0;
+    static volatile BluetoothGatt activeGatt = null;
 
     static byte[] hex(String s) {
         byte[] b = new byte[s.length() / 2];
@@ -36,6 +40,17 @@ public class Bs3Ctl {
         if (adc <= 165) return "Idle / Ambient (~25-30C)";
         if (adc <= 215) return "Active Cooling (above freeze floor)";
         return "Sub-Zero Freeze Regulation (-5C to -9C cutoff band)";
+    }
+
+    static void finishAndExit(BluetoothGatt gatt, int code) {
+        exitCode = code;
+        disconnecting = true;
+        try {
+            if (gatt != null) gatt.disconnect();
+            Thread.sleep(400);
+            if (gatt != null) gatt.close();
+        } catch (Exception ignored) {}
+        System.exit(code);
     }
 
     static void writeNoResp(BluetoothGatt gatt, BluetoothGattCharacteristic ch, byte[] data) throws Exception {
@@ -109,7 +124,7 @@ public class Bs3Ctl {
         Class<?> atClass = Class.forName("android.app.ActivityThread");
         Object at = atClass.getMethod("systemMain").invoke(null);
         Context sysCtx = (Context) atClass.getMethod("getSystemContext").invoke(at);
-        Context ctx = new ContextWrapper(sysCtx) {
+        final Context ctx = new ContextWrapper(sysCtx) {
             @Override
             public Context getApplicationContext() {
                 return this;
@@ -128,21 +143,27 @@ public class Bs3Ctl {
         if (adapter == null) adapter = BluetoothAdapter.getDefaultAdapter();
         if (adapter == null) adapter = getAdapterFallback();
 
-        BluetoothDevice dev = adapter.getRemoteDevice(mac);
+        final BluetoothDevice dev = adapter.getRemoteDevice(mac);
         System.out.println("Connecting to " + mac + "...");
 
-        dev.connectGatt(ctx, false, new BluetoothGattCallback() {
+        final BluetoothGattCallback cb = new BluetoothGattCallback() {
             BluetoothGattCharacteristic wrCh = null;
             BluetoothGattCharacteristic ntCh = null;
 
             @Override
             public void onConnectionStateChange(BluetoothGatt gatt, int status, int newState) {
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
+                    connected = true;
                     gatt.discoverServices();
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                    if (disconnecting) {
+                        try { gatt.close(); } catch (Exception ignored) {}
+                        System.exit(exitCode);
+                    }
                     if (status != BluetoothGatt.GATT_SUCCESS && !gotTelemetry) {
                         System.out.println("Disconnected with GATT status: " + status);
                     }
+                    try { gatt.close(); } catch (Exception ignored) {}
                     System.exit((status == 0 || gotTelemetry) ? 0 : 1);
                 }
             }
@@ -164,22 +185,22 @@ public class Bs3Ctl {
 
                     if (wrCh == null) {
                         System.out.println("Write characteristic (0000a001) not found");
-                        gatt.disconnect();
-                        System.exit(1);
+                        finishAndExit(gatt, 1);
+                        return;
                     }
 
                     if (cmdArg.equals("STATUS")) {
                         if (ntCh == null) {
                             System.out.println("Notify characteristic (0000a002) not found");
-                            gatt.disconnect();
-                            System.exit(1);
+                            finishAndExit(gatt, 1);
+                            return;
                         }
                         gatt.setCharacteristicNotification(ntCh, true);
                         BluetoothGattDescriptor cccd = ntCh.getDescriptor(CCCD);
                         if (cccd == null) {
                             System.out.println("CCCD (0x2902) not found on 0000a002");
-                            gatt.disconnect();
-                            System.exit(1);
+                            finishAndExit(gatt, 1);
+                            return;
                         }
                         cccd.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
                         gatt.writeDescriptor(cccd);
@@ -202,13 +223,10 @@ public class Bs3Ctl {
                             System.out.println("BR31: TEC=0x" + tecArg);
                         }
                     }
-                    gatt.disconnect();
-                    Thread.sleep(150);
-                    gatt.close();
-                    System.exit(0);
+                    finishAndExit(gatt, 0);
                 } catch (Exception e) {
                     e.printStackTrace();
-                    System.exit(1);
+                    finishAndExit(gatt, 1);
                 }
             }
 
@@ -216,8 +234,8 @@ public class Bs3Ctl {
             public void onDescriptorWrite(final BluetoothGatt gatt, BluetoothGattDescriptor d, int status) {
                 if (status != BluetoothGatt.GATT_SUCCESS) {
                     System.out.println("Failed to subscribe to notifications: status=" + status);
-                    gatt.disconnect();
-                    System.exit(1);
+                    finishAndExit(gatt, 1);
+                    return;
                 }
                 new Thread(new Runnable() {
                     public void run() {
@@ -231,14 +249,11 @@ public class Bs3Ctl {
                             }
                             if (!gotTelemetry) {
                                 System.out.println("No telemetry response received for 0x06 poll");
-                                gatt.disconnect();
-                                Thread.sleep(150);
-                                gatt.close();
-                                System.exit(1);
+                                finishAndExit(gatt, 1);
                             }
                         } catch (Exception e) {
                             e.printStackTrace();
-                            System.exit(1);
+                            finishAndExit(gatt, 1);
                         }
                     }
                 }).start();
@@ -255,19 +270,25 @@ public class Bs3Ctl {
                     System.out.printf("  Cold NTC  : 0x%02X (%d) — %s%n", ntc, ntc, describeNtc(ntc));
                     System.out.printf("  Payload   : [%d, %d, %d, %d, %d]%n",
                         v[5] & 0xFF, v[6] & 0xFF, v[7] & 0xFF, v[8] & 0xFF, v[9] & 0xFF);
-                    try {
-                        gatt.disconnect();
-                        Thread.sleep(150);
-                        gatt.close();
-                    } catch (Exception ignored) {}
-                    System.exit(0);
+                    finishAndExit(gatt, 0);
                 }
             }
-        }, BluetoothDevice.TRANSPORT_LE);
+        };
+
+        activeGatt = dev.connectGatt(ctx, false, cb, BluetoothDevice.TRANSPORT_LE);
 
         new Thread(new Runnable() {
             public void run() {
-                try { Thread.sleep(10000); } catch (InterruptedException ignored) {}
+                try {
+                    Thread.sleep(3500);
+                    if (!connected) {
+                        if (activeGatt != null) {
+                            try { activeGatt.disconnect(); activeGatt.close(); } catch (Exception ignored) {}
+                        }
+                        activeGatt = dev.connectGatt(ctx, false, cb, BluetoothDevice.TRANSPORT_LE);
+                    }
+                    Thread.sleep(6500);
+                } catch (InterruptedException ignored) {}
                 System.out.println("Timeout connecting to " + mac);
                 System.exit(1);
             }
