@@ -4,7 +4,9 @@ Black Shark FunCooler 3 Pro (BR31) — BLE Protocol & Termux CLI Notes
 
 1. DEVICE & BLUETOOTH DETAILS
 - Model          : Black Shark FunCooler 3 Pro (BR31)
+- FCC ID         : 2A2ZHBR31
 - BLE MAC        : 04:33:85:98:7B:2D (Public)
+- PnP ID (0x2A50): 02 8A 24 66 82 01 00 (VID 0x248A Telink, PID 0x8266)
 - Pairing/Bond   : None required (BOND_TYPE_UNKNOWN / PairingAlgorithm::NONE)
 - Official App   : com.blackshark.flutter_toolbox
   * Note: Force-stop the app before CLI writes so it does not hold the
@@ -12,25 +14,29 @@ Black Shark FunCooler 3 Pro (BR31) — BLE Protocol & Termux CLI Notes
 
 2. BLE GATT SPECIFICATION
 - Transport      : BluetoothDevice.TRANSPORT_LE
-- Target Handle  : 0x0015 (first non-0x1800/0x1801 characteristic with
-                   PROPERTY_WRITE_NO_RESPONSE)
-- Write Mode     : WRITE_TYPE_NO_RESPONSE (0x01)
+- Service UUID   : 0000a0a0-3c17-d293-8e48-14fe2e4da212 (handle 0x0013)
+- Write Char     : 0000a001-0000-1000-8000-00805f9b34fb (handle 0x0015, WRITE_NO_RESPONSE)
+- Notify Char    : 0000a002-0000-1000-8000-00805f9b34fb (handle 0x0017, NOTIFY, CCCD 0x0018)
 - State Retention: Settings remain latched in cooler firmware after BLE
                    disconnect until USB-C power is cut, OFF is sent, or
                    the official app reconnects.
 
-3. COMMAND PAYLOADS (5 BYTES HEX)
-- Power ON       : 05 01 08 00 01
-- Power OFF      : 05 01 08 00 00
-- Fan (Ch 1)     : 05 02 00 00 <XX>
+3. COMMAND & TELEMETRY PAYLOADS
+- Power ON       : 05 01 08 00 01  -> ACK: 85 01 08 00 01
+- Power OFF      : 05 01 08 00 00  -> ACK: 85 01 08 00 01
+- Fan (Ch 1)     : 05 02 00 00 <XX> -> ACK: 85 02 00 00 01
     * 0x00 - 0x64 : Standard speed range (0% - 100%)
     * 0xFA        : Max Overdrive (250)
-- TEC (Ch 2)     : 05 05 00 00 <YY>
+- TEC (Ch 2)     : 05 05 00 00 <YY> -> ACK: 85 05 00 00 01
     * 0x00 - 0x64 : Peltier cooling power (0% - 100%)
+- NTC Telemetry  : 05 06 00 00 00  -> RSP: 8A 06 00 00 01 00 00 <NTC> 00 00
+    * Byte 7 (<NTC>): Cold-plate NTC raw 8-bit ADC (inverse temp:
+      0x92 / 146 @ ~29-30C idle; 0xDC-0xE5 / 220-229 @ freeze cutoff)
+- Handshake      : 05 08 00 00 00  -> ACK: 85 08 00 00 01
 
 4. TERMUX CLI SETUP (app_process + Android BluetoothGatt)
-- Build Source   : ~/bs3_build/Bs3Ctl.java (compiled via ecj + d8; avoid
-                   Java 8 lambdas due to ecj 1.7 compliance default)
+- Build Source   : ~/bs3-ctl/Bs3Ctl.java (compiled via ecj + d8 --lib android.jar;
+                   avoid Java 8 lambdas due to ecj 1.7 compliance default)
 - Deployed DEX   : /data/local/tmp/bs3.dex (chmod 644)
 - CLI Wrapper    : $PREFIX/bin/bs3
 - Runtime Notes  :

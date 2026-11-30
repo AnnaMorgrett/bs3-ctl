@@ -1,0 +1,28 @@
+Connecting to 04:33:85:98:7B:2D...
+CONN state=2 status=0
+DISCOVER status=0 (services=5)
+SVC 00001800-0000-1000-8000-00805f9b34fb (inst=1, type=0)
+  CHR [h=n/a] 00002a00-0000-1000-8000-00805f9b34fb props=0x12 (inst=3)
+  CHR [h=n/a] 00002a01-0000-1000-8000-00805f9b34fb props=0x02 (inst=5)
+  CHR [h=n/a] 00002a04-0000-1000-8000-00805f9b34fb props=0x02 (inst=7)
+SVC 00001801-0000-1000-8000-00805f9b34fb (inst=8, type=0)
+  CHR [h=n/a] 00002a05-0000-1000-8000-00805f9b34fb props=0x20 (inst=10)
+    DSC [h=n/a] 00002902-0000-1000-8000-00805f9b34fb
+SVC 0000180a-0000-1000-8000-00805f9b34fb (inst=12, type=0)
+  CHR [h=n/a] 00002a50-0000-1000-8000-00805f9b34fb props=0x02 (inst=14)
+SVC 00010203-0405-0607-0809-0a0b0c0d1912 (inst=15, type=0)
+  CHR [h=n/a] 00010203-0405-0607-0809-0a0b0c0d2b12 props=0x06 (inst=17)
+    DSC [h=n/a] 00002901-0000-1000-8000-00805f9b34fb
+SVC 0000a0a0-3c17-d293-8e48-14fe2e4da212 (inst=19, type=0)
+  CHR [h=n/a] 0000a001-0000-1000-8000-00805f9b34fb props=0x04 (inst=21)
+  CHR [h=n/a] 0000a002-0000-1000-8000-00805f9b34fb props=0x10 (inst=23)
+    DSC [h=n/a] 00002902-0000-1000-8000-00805f9b34fb
+READ  [h=n/a] 00002a00-0000-1000-8000-00805f9b34fb (st=0) -> [42 6C 61 63 6B 20 53 68 61 72 6B 20 46 75 6E 43 6F 6F 6C 65 72 20 33 50 72 6F] ("Black Shark FunCooler 3Pro")
+READ  [h=n/a] 00002a01-0000-1000-8000-00805f9b34fb (st=0) -> [00 00] ("")
+READ  [h=n/a] 00002a04-0000-1000-8000-00805f9b34fb (st=0) -> [14 00 28 00 00 00 E8 03] ("(")
+SUBSCRIBED [h=n/a] 00002a05-0000-1000-8000-00805f9b34fb (st=0)
+READ  [h=n/a] 00002a50-0000-1000-8000-00805f9b34fb (st=0) -> [02 8A 24 66 82 01 00] ("$f")
+READ  [h=n/a] 00010203-0405-0607-0809-0a0b0c0d2b12 (st=0) -> [00] ("")
+SUBSCRIBED [h=n/a] 0000a002-0000-1000-8000-00805f9b34fb (st=0)
+=== Queue complete, listening 8s for notifications ===
+=== Done ===
