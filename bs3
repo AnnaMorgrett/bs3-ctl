@@ -1,4 +1,71 @@
 #!/data/data/com.termux/files/usr/bin/sh
+
 MAC="04:33:85:98:7B:2D"
+DEX="/data/local/tmp/bs3.dex"
+
+usage() {
+    echo "BS3 Shark Pro BR31 controller"
+    echo
+    echo "Usage:"
+    echo "  bs3                 Power ON, Fan FA, TEC FA"
+    echo "  bs3 on              Same as max"
+    echo "  bs3 max             Maximum manual mode"
+    echo "  bs3 off             Power OFF"
+    echo "  bs3 status          Read NTC telemetry"
+    echo "  bs3 FA [TEC]        Custom Fan and optional TEC PWM"
+}
+
+die() {
+    echo "ERROR: $1" >&2
+    exit 2
+}
+
+[ "$#" -le 2 ] || die "Too many arguments"
+
+CMD=$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')
+
+case "$CMD" in
+    ""|on|max)
+        FAN="fa"
+        TEC="${2:-fa}"
+        ;;
+
+    off|status)
+        [ "$#" -eq 1 ] || die "$CMD does not accept extra arguments"
+        FAN="$CMD"
+        TEC=""
+        ;;
+
+    help|-h|--help)
+        usage
+        exit 0
+        ;;
+
+    *)
+        FAN=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+        TEC="${2:-}"
+        TEC=$(printf '%s' "$TEC" | tr '[:upper:]' '[:lower:]')
+        ;;
+esac
+
+if [ "$CMD" != "off" ] && [ "$CMD" != "status" ]; then
+    case "$FAN" in
+        [0123456789abcdef][0123456789abcdef]) ;;
+        *) die "Fan PWM must be exactly 2 hexadecimal digits" ;;
+    esac
+
+    if [ -n "$TEC" ]; then
+        case "$TEC" in
+            [0123456789abcdef][0123456789abcdef]) ;;
+            *) die "TEC PWM must be exactly 2 hexadecimal digits" ;;
+        esac
+    fi
+fi
+
 su -c "am force-stop com.blackshark.flutter_toolbox"
-su -c "CLASSPATH=/data/local/tmp/bs3.dex app_process / Bs3Ctl $MAC ${1:-fa} $2"
+
+if [ -n "$TEC" ]; then
+    su -c "CLASSPATH=$DEX app_process / Bs3Ctl $MAC $FAN $TEC"
+else
+    su -c "CLASSPATH=$DEX app_process / Bs3Ctl $MAC $FAN"
+fi
