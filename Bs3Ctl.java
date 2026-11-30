@@ -208,8 +208,14 @@ public class Bs3Ctl {
                     }
 
                     if (cmdArg.equals("OFF")) {
+                        writeNoResp(gatt, wrCh, hex("0502000000"));
+                        Thread.sleep(120);
+                        writeNoResp(gatt, wrCh, hex("0505000000"));
+                        Thread.sleep(120);
+                        writeNoResp(gatt, wrCh, hex("0501180000"));
+                        Thread.sleep(120);
                         writeNoResp(gatt, wrCh, hex("0501080000"));
-                        Thread.sleep(150);
+                        Thread.sleep(120);
                         System.out.println("BR31: OFF");
                     } else {
                         writeNoResp(gatt, wrCh, hex("0501080001"));
