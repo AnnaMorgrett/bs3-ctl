@@ -31,7 +31,7 @@ Black Shark FunCooler 3 Pro (BR31) — BLE Protocol & Termux CLI Notes
     * 0x00 - 0x64 : Peltier cooling power (0% - 100%)
 - NTC Telemetry  : 05 06 00 00 00  -> RSP: 8A 06 00 00 01 00 00 <NTC> 00 00
     * Byte 7 (<NTC>): Cold-plate NTC raw 8-bit ADC (inverse temp:
-      0x92 / 146 @ ~29-30C idle; 0xDC-0xE5 / 220-229 @ freeze cutoff)
+      0x92 / 146 @ ~29-30C idle; 0xDC-0xEE / 220-238 @ freeze cutoff)
 - Handshake      : 05 08 00 00 00  -> ACK: 85 08 00 00 01
 
 4. TERMUX CLI SETUP (app_process + Android BluetoothGatt)

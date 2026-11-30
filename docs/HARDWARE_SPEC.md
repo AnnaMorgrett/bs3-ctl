@@ -86,4 +86,4 @@ Polling `05 06 00 00 00` on `0000a001` returns a 10-byte notification on `0000a0
 | State | `b[7]` Hex | `b[7]` Dec | Notes |
 | :--- | :---: | :---: | :--- |
 | **Idle / Ambient (`~29–30°C`)** | `0x92` | `146` | Low-side NTC resistance `~8 kΩ` |
-| **Max Cooling (`FAN=0xFA, TEC=0x64`)** | `0xDC`–`0xE5` | `220`–`229` | Clamped by firmware sub-zero freeze regulation (`-5°C` to `-9°C` floor) |
+| **Max Cooling (`FAN=0xFA, TEC=0x64`)** | `0xDC`–`0xEE` | `220`–`238` | Clamped by firmware sub-zero freeze regulation (`-5°C` to `-9°C` floor) |
