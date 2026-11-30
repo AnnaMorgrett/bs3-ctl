@@ -1,0 +1,49 @@
+====================================================================
+Black Shark FunCooler 3 Pro (BR31) — BLE Protocol & Termux CLI Notes
+====================================================================
+
+1. DEVICE & BLUETOOTH DETAILS
+- Model          : Black Shark FunCooler 3 Pro (BR31)
+- BLE MAC        : 04:33:85:98:7B:2D (Public)
+- Pairing/Bond   : None required (BOND_TYPE_UNKNOWN / PairingAlgorithm::NONE)
+- Official App   : com.blackshark.flutter_toolbox
+  * Note: Force-stop the app before CLI writes so it does not hold the
+    GATT connection or overwrite register values.
+
+2. BLE GATT SPECIFICATION
+- Transport      : BluetoothDevice.TRANSPORT_LE
+- Target Handle  : 0x0015 (first non-0x1800/0x1801 characteristic with
+                   PROPERTY_WRITE_NO_RESPONSE)
+- Write Mode     : WRITE_TYPE_NO_RESPONSE (0x01)
+- State Retention: Settings remain latched in cooler firmware after BLE
+                   disconnect until USB-C power is cut, OFF is sent, or
+                   the official app reconnects.
+
+3. COMMAND PAYLOADS (5 BYTES HEX)
+- Power ON       : 05 01 08 00 01
+- Power OFF      : 05 01 08 00 00
+- Fan (Ch 1)     : 05 02 00 00 <XX>
+    * 0x00 - 0x64 : Standard speed range (0% - 100%)
+    * 0xFA        : Max Overdrive (250)
+- TEC (Ch 2)     : 05 05 00 00 <YY>
+    * 0x00 - 0x64 : Peltier cooling power (0% - 100%)
+
+4. TERMUX CLI SETUP (app_process + Android BluetoothGatt)
+- Build Source   : ~/bs3_build/Bs3Ctl.java (compiled via ecj + d8; avoid
+                   Java 8 lambdas due to ecj 1.7 compliance default)
+- Deployed DEX   : /data/local/tmp/bs3.dex (chmod 644)
+- CLI Wrapper    : $PREFIX/bin/bs3
+- Runtime Notes  :
+    * Must drop from UID 0 to UID 1000 (Os.setgid(1000); Os.setuid(1000))
+      to match ActivityThread.systemMain() ("android" package) and avoid
+      SIGKILL from Bluetooth service permission checks.
+    * Must initialize BluetoothFrameworkInitializer (or reflect
+      BluetoothAdapter via IBluetoothManager binder) and wrap
+      getSystemContext() so getApplicationContext() is non-null.
+
+5. CLI USAGE
+- bs3            : Power ON + Fan Max Overdrive (0xFA)
+- bs3 fa         : Power ON + Fan Max Overdrive (0xFA)
+- bs3 64         : Power ON + Fan 100% standard (0x64)
+- bs3 fa 64      : Power ON + Fan Overdrive (0xFA) + TEC 100% (0x64)
+- bs3 off        : Power OFF (Fan + TEC)

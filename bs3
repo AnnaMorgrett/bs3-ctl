@@ -1,0 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/sh
+MAC="04:33:85:98:7B:2D"
+su -c "am force-stop com.blackshark.flutter_toolbox"
+su -c "CLASSPATH=/data/local/tmp/bs3.dex app_process / Bs3Ctl $MAC ${1:-fa} $2"
