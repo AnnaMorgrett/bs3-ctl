@@ -3,7 +3,7 @@ Bluetooth Status:
   Address:       XX:XX:XX:XX:8E:98
   Name:          POCO F6
   Inner app:     com.android.bluetooth
-  Uptime:        26m 16.74365s
+  Uptime:        27m 19.570367s
 
 Enable log:
   TIMESTAMP          ACTION     REASON               PACKAGE             
@@ -169,17 +169,43 @@ Profile: GattService
             └Service Data(UUID, length of data)           : 
               [0000fef3-xxxx-xxxx-xxxx-xxxxxxxxxxxx, 27]
 
+    12-01 01:43:47.616 
+      com.google.android.gms
+       Tag                                                : nearby_connections
+       Advertising ID                                     : 0
+        1:
+          └Start time                                     : 12-01 01:31:14.751
+          └Stop time                                      : 12-01 01:43:47.615
+          └Duration(10ms unit)                            : 0
+          └Maximum number of extended advertising events  : 0
+          └App Importance                                 : higher than Foreground Service
+        └Advertising:
+          └Interval(0.625ms)                              : 400
+          └TX POWER(dbm)                                  : 1
+          └Primary Phy                                    : LE_1M
+          └Secondary Phy                                  : LE_1M
+          └Legacy                                         : true
+          └Anonymous                                      : false
+          └Connectable                                    : false
+          └Scannable                                      : false
+          └Discoverable                                   : true
+          └Advertise Data:
+            └Include Device Name                          : false
+            └Include Tx Power Level                       : false
+            └Service Data(UUID, length of data)           : 
+              [0000fef3-xxxx-xxxx-xxxx-xxxxxxxxxxxx, 27]
+
     Total number of ongoing advertising                   : 1
     Ongoing advertising:
       com.google.android.gms
        Tag                                                : nearby_connections
        Advertising ID                                     : 0
         1:
-          └Start time                                     : 12-01 01:31:14.751
-          └Elapsed time                                   : 737426ms
+          └Start time                                     : 12-01 01:43:47.671
+          └Elapsed time                                   : 47330ms
           └Duration(10ms unit)                            : 0
           └Maximum number of extended advertising events  : 0
-          └App Importance                                 : higher than Foreground Service
+          └App Importance                                 : Foreground Service
         └Advertising:
           └Interval(0.625ms)                              : 400
           └TX POWER(dbm)                                  : 1
@@ -404,10 +430,10 @@ LE Scanner Map:
     Scanner ID: 1, UUID: 26662920-55f1-4894-92c1-d3bf5cb30102, Tag: nearby_fast_pair
     Scanner ID: 2, UUID: 0dfc1aba-165d-4a6d-be59-bd108c1f9884, Tag: nearby_connections
     LE scans               (Started/Stopped)                                   : 2 / 0
-    Scan time(ms)          (Active/Suspend/Total)                              : 3150685 / 0 / 3150685
-    Scan time per mode(ms) (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery) : 0 / 0 / 1575637 / 0 / 1575048
+    Scan time(ms)          (Active/Suspend/Total)                              : 3276331 / 0 / 3276331
+    Scan time per mode(ms) (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery) : 0 / 0 / 1638460 / 0 / 1637871
     Scan mode counter      (Opp/LowPower/Balanced/LowLatency/AmbientDiscovery) : 0 / 0 / 1 / 0 / 1
-    Score                                                                      : 787671
+    Score                                                                      : 819082
     Number of results      (ScreenOff/ScreenOn/Total)                          : 0 / 0 / 0
     Current Consumption Severities:
       WINDOW(H) SEVERITY AVG/HR TOTAL
@@ -416,7 +442,7 @@ LE Scanner Map:
       4         NORMAL   0      0    
       8         NORMAL   0      0
     Ongoing 2 scans:
-      [12-01 01:17:16.544] (Elapsed: 1575637ms)
+      [12-01 01:17:16.544] (Elapsed: 1638460ms)
         └ Info: (Forced) (Filter) Results: (0 / 0 / 0) | id: (1) | [nearby_fast_pair] | CB Regular Scan
           SCAN_MODE CALLBACK_TYPE RESULT_TYPE DELAY_MS MATCH_MODE NUM_MATCHES LEGACY PHY RSSI SCAN_TYPE
           --------- ------------- ----------- -------- ---------- ----------- ------ --- ---- ---------
@@ -424,7 +450,7 @@ LE Scanner Map:
         └ Filter: [ ServiceDataUuid=0000feaa-0000-1000-8000-00805f9b34fb ServiceData=[64] ServiceDataMask=[-16] ]
         └ Filter: [ ServiceDataUuid=0000fff6-0000-1000-8000-00805f9b34fb ServiceData=[0] ServiceDataMask=[0] ]
         └ Filter: [ ServiceDataUuid=0000fe2c-0000-1000-8000-00805f9b34fb ServiceData=[0] ServiceDataMask=[0] ]
-      [12-01 01:17:17.133] (Elapsed: 1575048ms)
+      [12-01 01:17:17.133] (Elapsed: 1637871ms)
         └ Info: (Forced) (Filter) Results: (0 / 0 / 0) | id: (2) | [nearby_connections] | CB Regular Scan
           SCAN_MODE         CALLBACK_TYPE RESULT_TYPE DELAY_MS MATCH_MODE NUM_MATCHES LEGACY PHY RSSI SCAN_TYPE
           ----------------- ------------- ----------- -------- ---------- ----------- ------ --- ---- ---------
@@ -446,19 +472,19 @@ LE Scanner Map:
       4         NORMAL   0      0    
       8         NORMAL   0      0
     Last 3 scans:
-      [12-01 01:17:17.144 --> 12-01 01:17:47.142] (Duration: 29998ms)
+      [12-01 01:17:17.145 --> 12-01 01:17:47.143] (Duration: 29998ms)
         └ Info: Results: (0 / 1 / 1) | id: (3) | CB Regular Scan
         └ App Importance: Higher than Foreground Service
           SCAN_MODE   CALLBACK_TYPE RESULT_TYPE DELAY_MS MATCH_MODE NUM_MATCHES LEGACY PHY RSSI SCAN_TYPE
           ----------- ------------- ----------- -------- ---------- ----------- ------ --- ---- ---------
           LOW_LATENCY ALL_MATCHES   FULL        0        AGGRESSIVE MAX         false  ALL -128 ACTIVE
-      [12-01 01:18:44.639 --> 12-01 01:19:14.636] (Duration: 29997ms)
+      [12-01 01:18:44.640 --> 12-01 01:19:14.637] (Duration: 29997ms)
         └ Info: Results: (0 / 7 / 7) | id: (3) | CB Regular Scan
         └ App Importance: Higher than Foreground Service
           SCAN_MODE   CALLBACK_TYPE RESULT_TYPE DELAY_MS MATCH_MODE NUM_MATCHES LEGACY PHY RSSI SCAN_TYPE
           ----------- ------------- ----------- -------- ---------- ----------- ------ --- ---- ---------
           LOW_LATENCY ALL_MATCHES   FULL        0        AGGRESSIVE MAX         false  ALL -128 ACTIVE
-      [12-01 01:19:46.061 --> 12-01 01:20:12.028] (Duration: 25967ms)
+      [12-01 01:19:46.062 --> 12-01 01:20:12.029] (Duration: 25967ms)
         └ Info: Results: (0 / 9 / 9) | id: (3) | CB Regular Scan
         └ App Importance: Higher than Foreground Service
           SCAN_MODE   CALLBACK_TYPE RESULT_TYPE DELAY_MS MATCH_MODE NUM_MATCHES LEGACY PHY RSSI SCAN_TYPE
@@ -543,9 +569,6 @@ AVDTP Stack State:
 
 Socket Events:
   Time        	Address          	State             	Role              	Channel   	Type     	ServerName
-  01:17:16.608	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	6         	RFCOMM	
-  01:17:16.608	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	-2         	L2CAP	
-  01:17:16.608	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	4099         	L2CAP	
   01:17:16.609	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	-2         	L2CAP	
   01:17:16.609	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	4101         	L2CAP	
   01:17:16.628	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	-2         	RFCOMM	
@@ -559,6 +582,9 @@ Socket Events:
   01:31:14.694	00:00:00:00:00:00	STATE_DISCONNECTED   	ROLE_LISTEN      	9         	RFCOMM	NearbySharing
   01:31:14.737	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	-1         	RFCOMM	NearbySharing
   01:31:14.737	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	10         	RFCOMM	NearbySharing
+  01:43:47.617	00:00:00:00:00:00	STATE_DISCONNECTED   	ROLE_LISTEN      	10         	RFCOMM	NearbySharing
+  01:43:47.658	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	-1         	RFCOMM	NearbySharing
+  01:43:47.659	00:00:00:00:00:00	STATE_LISTENING   	ROLE_LISTEN      	11         	RFCOMM	NearbySharing
 
 
 AVRCP Target Native Service: 0 devices
@@ -613,7 +639,7 @@ Bluetooth Wakelock Statistics:
   Last acquired time (ms)        : 1313
   Acquired time min/max/avg (ms) : 1050 / 1313 / 1214
   Total acquired time (ms)       : 9715
-  Total run time (ms)            : 1574883
+  Total run time (ms)            : 1637699
 
 Bluetooth Alarms Statistics:
   Total Alarms: 0
@@ -805,10 +831,14 @@ shim::btm  2026-12-01 01:41:02.318 ACL    Disconnected             : xx:xx:xx:xx
 shim::btm  2026-12-01 01:41:02.318 SMP    Security state changed   : 00:00:00:00:00:00[public] SMP_STATE_PAIR_REQ_RSP => SMP_STATE_IDLE
 shim::btm  2026-12-01 01:41:02.318 SMP    Pairing failed           : xx:xx:xx:xx:7b:2d reason:SMP_CONN_TOUT
 shim::btm  2026-12-01 01:41:02.318 CBACK  Bond state changed       : xx:xx:xx:xx:7b:2d bt_status:auth_failure bond_state:BT_BOND_STATE_NONE(0x0) reason:UNKNOWN[0xff]
+shim::btm  2026-12-01 01:43:47.615 ADV    Le advert stopped        : 00:00:00:00:00:00 advert_id:0
+shim::btm  2026-12-01 01:43:47.618 RFCOMM Server stopped           : 00:00:00:00:00:00 handle:20 scn:10 dlci:20 is_server:true
+shim::btm  2026-12-01 01:43:47.659 RFCOMM Server started           : ff:ff:ff:ff:ff:ff handle:21 scn:11 dlci:22 mtu:990
+shim::btm  2026-12-01 01:43:47.671 ADV    Le advert started        : 00:00:00:00:00:00 reg_id:-4
 shim::legacy::dumpsys Dumping shim legacy targets:1
 shim::stack Stack information ᛒᚼ
 shim::stack Classic inquiry:disabled
-shim::stack Le scan:enabled duration_s:1275.060 results:0
+shim::stack Le scan:enabled duration_s:1337.869 results:0
 shim::stack Last 1 inquiry scans:
 shim::stack   2026-12-01 01:20:08.003 - 2026-12-01 01:20:11.506 duration_ms:3503  num_resp:0  std:0  rssi:0  ext:0  tBTM_INQUIRY_CMPL::CANCELED
  ----- shim::acl -----
@@ -895,7 +925,7 @@ ACL Manager Dumpsys:
     ]
 
 LE Advertising Manager Dumpsys:
-    id: 0 address: xx:xx:xx:xx:52:78[RANDOM_DEVICE_ADDRESS(0x01)] duration: 0 in_use: true started: true connectable: false discoverable: true directed: false periodic: false
+    id: 0 address: xx:xx:xx:xx:c8:ee[RANDOM_DEVICE_ADDRESS(0x01)] duration: 0 in_use: true started: true connectable: false discoverable: true directed: false periodic: false
 
 Wakelock Dumpsys:
     is_acquired: false
@@ -913,4 +943,4 @@ Wakelock Dumpsys:
     min_interval_ms: 912
     avg_interval_ms: 912
     total_interval_ms: 912
-    total_time_since_reset_ms: 1576625
+    total_time_since_reset_ms: 1639434

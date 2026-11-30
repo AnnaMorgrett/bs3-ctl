@@ -1,0 +1,500 @@
+4. Run `./flash.sh`, check the printed target, file size and start address (`0x08000000`), then type `FLASH`.
+5. Treat the first run as a bench test and confirm behavior at low voltage.
+EOF
+
+git add docs/termux-native/TERMUX_NATIVE_BUILD.md
+git commit -m "Add Termux native build guide (markdown)" | tail -2
+git pull --rebase --autostash origin main 2>&1 | tail -2
+
+clear
+cd ~/CompressorProtect
+F=$(ls -t ~/storage/downloads/TERMUX*NATIVE*BUILD*.md 2>/dev/null | head -1); echo "found: $F"
+if [ -n "$F" ]; then   cp "$F" docs/termux-native/TERMUX_NATIVE_BUILD.md;   echo "lines: $(wc -l < docs/termux-native/TERMUX_NATIVE_BUILD.md) (expect about 100); has last section: $(grep -c 'First flash checklist' docs/termux-native/TERMUX_NATIVE_BUILD.md)"; fi
+cd ~/CompressorProtect
+git add docs/termux-native/TERMUX_NATIVE_BUILD.md
+git commit -m "Add Termux native build guide (markdown)" | tail -2
+git pull --rebase --autostash origin main 2>&1 | tail -2
+git push 2>&1 | tail -3
+clear
+cd ~/CompressorProtect
+echo "--- tracked and last commit for this file:"; git log --oneline -2 -- docs/termux-native/TERMUX_NATIVE_BUILD.md
+echo "--- ignored by a rule? (blank = no)"; git check-ignore -v docs/termux-native/TERMUX_NATIVE_BUILD.md
+echo "--- differs from the committed copy? (blank = identical)"; git diff --stat HEAD -- docs/termux-native/TERMUX_NATIVE_BUILD.md
+echo "--- on GitHub's branch:"; git ls-tree -r origin/main --name-only | grep termux-native
+dl https://www.facebook.com/share/v/19m2JKa4Zp/
+tiktok
+dl https://www.facebook.com/share/r/1Dc75GtEny/
+clear
+su
+su -c "dumpsys package com.termux | grep MANAGE_EXTERNAL_STORAGE"
+bash /storage/emulated/0/Termux/move_assets.sh
+rm -f ~/move_assets.sh
+clear
+rm -f ~/move_assets.sh && su -c "appops get com.termux MANAGE_EXTERNAL_STORAGE"
+cd /storage/emulated/0/Termux && git status -s && git add move_assets.sh && git commit -m "feat(assets): detect extensionless images via magic bytes and scan Pictures/TikTok" && git push
+clear
+tiktok
+cd /storage/emulated/0/Termux && rm -f ALL_SOURCE_CODE.txt && git add -A && git status -s && git commit -m "chore: remove obsolete tests and update normalize and worker scripts" && git push
+su -c "dumpsys telephony.registry" | grep -E "mSignalStrength=|mPhysicalChannelConfigs=|CellIdentityLte"
+clear
+su -c "dumpsys telephony.registry" | grep -E "mSignalStrength=|mPhysicalChannelConfigs=|CellIdentityLte"
+echo "=== 1. RAM & SWAP ==="
+free -h
+echo -e "\n=== 2. ANDROID KILL REASON (EXIT-INFO) ==="
+if command -v su &>/dev/null; then   su -c 'dumpsys activity exit-info com.termux | head -n 45' 2>/dev/null || echo "exit-info unavailable"; else   echo "no su"; fi
+echo -e "\n=== 3. CONFIG & PATCH CHECK ==="
+cat /storage/emulated/0/Termux/data/config.conf 2>/dev/null || echo "no config.conf"
+echo "--- normalize.sh vprimary ---"
+grep -n -C 5 'vprimary=' /storage/emulated/0/Termux/normalize.sh
+echo -e "\n=== 4. QUEUE & TEMP FILES ==="
+ls -la /storage/emulated/0/Termux/data/queue/
+ls -la /storage/emulated/0/Movies/NormalizedVideo/.tmp/
+echo -e "\n=== 5. PIPELINE LOG (LAST 80 LINES) ==="
+tail -n 80 /storage/emulated/0/Termux/media_processor_log.txt
+python3 - <<'PY'
+from pathlib import Path
+
+# 1. Cap libx264 threads to 4 in normalize.sh
+norm = Path("/storage/emulated/0/Termux/normalize.sh")
+nsrc = norm.read_text(encoding="utf-8")
+old_va = 'va=(-c:v libx264 -preset fast -crf 18 -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -pix_fmt yuv420p -fps_mode passthrough)'
+new_va = 'va=(-c:v libx264 -threads 4 -preset fast -crf 18 -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -pix_fmt yuv420p -fps_mode passthrough)'
+if old_va in nsrc:
+    nsrc = nsrc.replace(old_va, new_va, 1)
+    norm.write_text(nsrc, encoding="utf-8")
+
+# 2. Default WORKER_JOBS=2 in worker.sh
+wrk = Path("/storage/emulated/0/Termux/worker.sh")
+wsrc = wrk.read_text(encoding="utf-8")
+wsrc = wsrc.replace('JOBS_MAX="${WORKER_JOBS:-8}"; [[ "$JOBS_MAX" =~ ^[1-9][0-9]*$ ]] || JOBS_MAX=8',
+                    'JOBS_MAX="${WORKER_JOBS:-2}"; [[ "$JOBS_MAX" =~ ^[1-9][0-9]*$ ]] || JOBS_MAX=2')
+wrk.write_text(wsrc, encoding="utf-8")
+
+# 3. Also persist WORKER_JOBS=2 in data/config.conf if present
+cfg = Path("/storage/emulated/0/Termux/data/config.conf")
+if cfg.exists():
+    csrc = cfg.read_text(encoding="utf-8")
+    if "WORKER_JOBS=" in csrc:
+        import re
+        csrc = re.sub(r'^WORKER_JOBS=.*$', 'WORKER_JOBS=2', csrc, flags=re.M)
+    else:
+        csrc += "\nWORKER_JOBS=2\n"
+    cfg.write_text(csrc, encoding="utf-8")
+
+print("Updated WORKER_JOBS=2 and libx264 -threads 4.")
+PY
+
+su -c 'device_config set_sync_disabled_for_tests persistent && device_config put activity_manager max_phantom_processes 2147483647'
+rm -f /storage/emulated/0/Movies/NormalizedVideo/.tmp/*.tmp.mp4 /storage/emulated/0/Movies/NormalizedVideo/.tmp/.cal.*
+termux-media-scan /storage/emulated/0/Movies/NormalizedVideo
+bash /storage/emulated/0/Termux/worker.sh
+pkg install termux-api
+clear
+device_config put activity_manager_native_boot cached_apps_freezer_enabled false
+su
+clear
+rm -rf /storage/emulated/0/Movies/NormalizedVideo/.tmp/.bvc2.pHueCh
+# Scan NormalizedVideo & DCIM/TikTok (uses timeout in case Termux:API Android app isn't installed)
+if timeout 10 termux-media-scan -r /storage/emulated/0/Movies/NormalizedVideo /storage/emulated/0/DCIM/TikTok 2>/dev/null; then   echo "MediaStore updated via termux-media-scan"; else   for f in /storage/emulated/0/Movies/NormalizedVideo/*.mp4; do     am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" >/dev/null 2>&1;   done;   echo "MediaStore updated via am broadcast (install Termux:API APK from F-Droid for faster batch scans)"; fi
+# Verify the newest 17 files are all H.264 (avc1)
+ls -t /storage/emulated/0/Movies/NormalizedVideo/*.mp4 | head -n 17 | while IFS= read -r f; do   printf "%-55s -> %s\n" "$(basename "$f")" "$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,pix_fmt -of csv=p=0 "$f")"; done
+tiktok
+clear
+su -c 'content query --uri content://media/external/video/media --projection _id:_data:duration:date_modified --sort "date_modified DESC"' | head -n 20 | python3 -c '
+import os, re, subprocess, sys
+
+for line in sys.stdin:
+    m_id = re.search(r"_id=(\d+)", line)
+    m_dur = re.search(r"duration=([^,]+)", line)
+    m_path = re.search(r"_data=(.+?), duration=", line)
+    if not (m_id and m_path):
+        continue
+    vid_id = m_id.group(1)
+    dur = m_dur.group(1) if m_dur else "?"
+    path = m_path.group(1)
+    if not os.path.exists(path):
+        print(f"[DEAD MEDIASTORE ROW] id={vid_id} dur={dur} -> {path}")
+    else:
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0",
+             "-show_entries", "stream=codec_name,pix_fmt", "-of", "csv=p=0", path],
+            capture_output=True, text=True
+        )
+        info = probe.stdout.strip() or "UNREADABLE"
+        flag = "OK" if info == "h264,yuv420p" and dur not in ("NULL", "0", "None") else "BAD"
+        print(f"[{flag}] id={vid_id} dur={dur} codec={info} -> {path}")
+'
+clear
+rm -f /storage/emulated/0/Movies/NormalizedVideo/dankoanko_2026-11-23_7711225699008285973_1.mp4
+su -c 'content query --uri content://media/external/video/media --projection _id:_data' | python3 -c '
+import os, re, subprocess, sys
+
+removed = 0
+for line in sys.stdin:
+    m_id = re.search(r"_id=(\d+)", line)
+    m_path = re.search(r"_data=(.+)$", line)
+    if not (m_id and m_path):
+        continue
+    vid_id = m_id.group(1)
+    path = m_path.group(1).strip()
+    if not os.path.exists(path):
+        subprocess.run(
+            ["su", "-c", f"content delete --uri content://media/external/video/media/{vid_id}"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+        removed += 1
+        print(f"Deleted stale MediaStore row id={vid_id} -> {path}")
+print(f"Total stale MediaStore entries purged: {removed}")
+'
+python3 - <<'PY'
+from pathlib import Path
+
+p = Path("/storage/emulated/0/Termux/scan_lib.sh")
+src = p.read_text(encoding="utf-8")
+
+prune_fn = '''
+prune_stale_mediastore() {
+    command -v su &>/dev/null || return 0
+    su -c 'content query --uri content://media/external/video/media --projection _id:_data' 2>/dev/null | python3 -c '
+import os, re, subprocess, sys
+for line in sys.stdin:
+    m_id = re.search(r"_id=(\\d+)", line)
+    m_path = re.search(r"_data=(.+)$", line)
+    if m_id and m_path and not os.path.exists(m_path.group(1).strip()):
+        subprocess.run(["su", "-c", f"content delete --uri content://media/external/video/media/{m_id.group(1)}"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+' 2>/dev/null || true
+}
+'''
+
+if "prune_stale_mediastore" not in src:
+    src = src.replace("scan_queue() {", prune_fn + "\nscan_queue() {", 1)
+    src = src.replace("    (( ${#files[@]} > 0 )) || return 0",
+                      "    prune_stale_mediastore\n    (( ${#files[@]} > 0 )) || return 0", 1)
+    p.write_text(src, encoding="utf-8")
+    print("Patched scan_lib.sh with automatic MediaStore pruning.")
+else:
+    print("scan_lib.sh already patched.")
+PY
+
+bash -n /storage/emulated/0/Termux/scan_lib.sh && echo "Syntax OK"
+tiktok
+rm -f /storage/emulated/0/Movies/NormalizedVideo/dankoanko_2026-11-23_7711225699008285973_1.mp4 && su -c 'content query --uri content://media/external/video/media --projection _id:_data' | python3 -c '
+import os, re, subprocess, sys
+removed = 0
+for line in sys.stdin:
+    m_id = re.search(r"_id=(\d+)", line)
+    m_path = re.search(r"_data=(.+)$", line)
+    if m_id and m_path and not os.path.exists(m_path.group(1).strip()):
+        subprocess.run(["su", "-c", f"content delete --uri content://media/external/video/media/{m_id.group(1)}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        removed += 1
+        print(f"Deleted id={m_id.group(1)} -> {m_path.group(1).strip()}")
+print(f"Total stale MediaStore entries purged: {removed}")
+'
+clear
+# 1. Prevent Android MediaStore from ever indexing raw staging folders
+touch /storage/emulated/0/DCIM/TikTok/.nomedia /storage/emulated/0/Download/yt-dlp/.nomedia
+# 2. Purge all existing MediaStore entries pointing to DCIM/TikTok, Download/yt-dlp, or missing files
+su -c 'content query --uri content://media/external/file --projection _id:_data' | python3 -c '
+import os, re, subprocess, sys
+
+removed = 0
+for line in sys.stdin:
+    m_id = re.search(r"_id=(\d+)", line)
+    m_path = re.search(r"_data=(.+)$", line)
+    if not (m_id and m_path):
+        continue
+    row_id = m_id.group(1)
+    path = m_path.group(1).strip()
+    if (
+        "/DCIM/TikTok/" in path
+        or "/Download/yt-dlp/" in path
+        or (path.startswith("/storage/emulated/0/") and not os.path.exists(path))
+    ):
+        subprocess.run(
+            ["su", "-c", f"content delete --uri content://media/external/file/{row_id}"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+        removed += 1
+        print(f"Purged id={row_id} -> {path}")
+print(f"Total rows purged from MediaStore: {removed}")
+'
+# 3. Force-stop WhatsApp so it reloads the clean MediaStore immediately
+su -c 'am force-stop com.whatsapp'
+python3 -c '
+import glob, subprocess, os
+
+bad = 0
+files = sorted(glob.glob("/storage/emulated/0/Movies/NormalizedVideo/*.mp4"), key=os.path.getmtime, reverse=True)
+for f in files:
+    p = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "stream=codec_name,pix_fmt,duration", "-of", "csv=p=0", f],
+        capture_output=True, text=True
+    )
+    out = p.stdout.strip()
+    if not out.startswith("h264,yuv420p"):
+        print(f"[BAD] {os.path.basename(f)} -> {out or \"UNREADABLE\"}")
+        bad += 1
+print(f"Checked {len(files)} files in NormalizedVideo: {bad} bad.")
+'
+clear
+su -c 'content query --uri content://media/external/video/media --projection _id:_data' | python3 -c '
+import os,re,sys
+n=0
+for l in sys.stdin:
+    m=re.search(r"_data=(.+)$",l)
+    if m and not os.path.exists(m.group(1).strip()): n+=1; print(m.group(1))
+print("ghosts:",n)'
+for d in "$SD/DCIM/TikTok" "$SD/Download/yt-dlp"; do     [[ -d "$d" ]] && termux-media-scan "$d" </dev/null >/dev/null 2>&1; done
+prune_stale_mediastore
+dl https://www.facebook.com/share/v/1CUBL32dzn/
+clean
+clear
+# 1. Stop running worker and remove old files/hooks
+command -v q >/dev/null 2>&1 && q stop || true
+pkill -f "worker.sh" 2>/dev/null || true
+rm -rf /storage/emulated/0/Termux
+rm -f ~/.termux/tasker/media-queue-*.sh ~/bin/termux-url-opener* ~/bin/termux-file-editor*
+# 2. Prevent Git dubious-ownership errors on Android shared storage and clone fresh
+git config --global --replace-all safe.directory /storage/emulated/0/Termux
+git clone https://github.com/AnnaMorgrett/Termux.git /storage/emulated/0/Termux
+# 3. Install dependencies, register shortcuts (tiktok, dl, q + Share hooks), and verify
+bash /storage/emulated/0/Termux/install.sh
+q selftest
+clear
+# 1. Stop running worker and remove old files/hooks
+command -v q >/dev/null 2>&1 && q stop || true
+pkill -f "worker.sh" 2>/dev/null || true
+rm -rf /storage/emulated/0/Termux
+rm -f ~/.termux/tasker/media-queue-*.sh ~/bin/termux-url-opener* ~/bin/termux-file-editor*
+# 2. Prevent Git dubious-ownership errors on Android shared storage and clone fresh
+git config --global --replace-all safe.directory /storage/emulated/0/Termux
+git clone https://github.com/AnnaMorgrett/Termux.git /storage/emulated/0/Termux
+# 3. Install dependencies, register shortcuts (tiktok, dl, q + Share hooks), and verify
+bash /storage/emulated/0/Termux/install.sh
+q selftest
+clear
+# 1. Stop any running background workers or processes
+pkill -f '[w]orker\.sh' 2>/dev/null || true
+pkill -f '[w]ebui\.py' 2>/dev/null || true
+pkill -f '[m]aster_run\.sh' 2>/dev/null || true
+# 2. Remove global commands (tiktok, dl, q) and Share/Tasker hooks
+rm -f "$PREFIX/bin/tiktok" "$PREFIX/bin/dl" "$PREFIX/bin/q"
+rm -f "$HOME/bin/termux-url-opener"* "$HOME/bin/termux-file-editor"*
+rm -f "$HOME/.termux/tasker/media-queue-"*.sh
+# 3. Remove custom ByteVC2 FFmpeg build, state metadata, and saved cookies
+rm -rf "$PREFIX/opt/ffmpeg-bvc2" "$PREFIX/opt/ffmpeg-bvc2.previous"
+rm -rf "$PREFIX/var/lib/media-pipeline"
+rm -f "$HOME/fb_cookies.txt"*
+# 4. Remove any hidden folder leftovers, locks, temp transcode files, and Git config
+rm -rf /storage/emulated/0/Termux
+rm -rf "$TMPDIR"/media_pipeline.lock* "$HOME"/.fbprof.*
+rm -rf /storage/emulated/0/Movies/NormalizedVideo/.tmp /storage/emulated/0/Download/.redl.*
+git config --global --unset-all safe.directory /storage/emulated/0/Termux 2>/dev/null || true
+# 5. Revert allow-external-apps in termux.properties (if Tasker setup was ever used)
+if [[ -f "$HOME/.termux/termux.properties" ]]; then     sed -i -E '/^[[:space:]]*allow-external-apps[[:space:]]*=/d' "$HOME/.termux/termux.properties"; fi
+# 1. Ensure git is installed and shared storage is accessible
+pkg update -y && pkg install -y git
+[[ -w "/storage/emulated/0" ]] || termux-setup-storage
+# 2. Allow Git on Android shared storage and clone your repo
+git config --global --replace-all safe.directory /storage/emulated/0/Termux
+git clone https://github.com/AnnaMorgrett/Termux.git /storage/emulated/0/Termux
+# 3. Install dependencies, register shortcuts (tiktok, dl, q + Share hooks), and verify
+bash /storage/emulated/0/Termux/install.sh
+q selftest
+cleae
+clear
+bash /storage/emulated/0/Termux/shortcuts.sh
+q selftest
+# 1. Stop any running workers or pipeline processes
+pkill -f '[w]orker\.sh' 2>/dev/null || true
+pkill -f '[w]ebui\.py' 2>/dev/null || true
+pkill -f '[m]aster_run\.sh' 2>/dev/null || true
+# 2. Remove old commands, Share/Tasker hooks, BVC2 FFmpeg build, and temp locks
+rm -f "$PREFIX/bin/tiktok" "$PREFIX/bin/dl" "$PREFIX/bin/q"
+rm -f "$HOME/bin/termux-url-opener"* "$HOME/bin/termux-file-editor"*
+rm -f "$HOME/.termux/tasker/media-queue-"*.sh
+rm -rf "$PREFIX/opt/ffmpeg-bvc2" "$PREFIX/opt/ffmpeg-bvc2.previous"
+rm -rf "$PREFIX/var/lib/media-pipeline"
+rm -f "$HOME/fb_cookies.txt"*
+rm -rf "${TMPDIR:-$PREFIX/tmp}"/media_pipeline.lock* "$HOME"/.fbprof.*
+rm -rf /storage/emulated/0/Movies/NormalizedVideo/.tmp /storage/emulated/0/Download/.redl.*
+rm -rf /storage/emulated/0/Termux
+git config --global --unset-all safe.directory /storage/emulated/0/Termux 2>/dev/null || true
+# 3. Ensure git and shared storage access
+pkg update -y && pkg install -y git
+[[ -w "/storage/emulated/0" ]] || termux-setup-storage
+# 4. Clone fresh, run installer, and verify queue
+git config --global --replace-all safe.directory /storage/emulated/0/Termux
+git clone https://github.com/AnnaMorgrett/Termux.git /storage/emulated/0/Termux
+bash /storage/emulated/0/Termux/install.sh
+q selftest
+tmp=$(mktemp -d) && curl -fsSL https://github.com/AnnaMorgrett/ffmpeg-bvc2/releases/download/latest-arm64/ffmpeg-bvc2-android-arm64.tar.xz | tar -xJ -C "$tmp" && find "$tmp" -name ffmpeg -exec {} -version \; ; rm -rf "$tmp"
+tiktok
+git -C /storage/emulated/0/Termux pull --ff-only && bash /storage/emulated/0/Termux/install.sh && q selftest
+dl https://www.facebook.com/share/r/1FddqUXa2E/
+clear
+nl -ba /storage/emulated/0/Termux/move_assets.sh | sed -n '60,90p'
+clear
+git -C /storage/emulated/0/Termux pull --ff-only && tiktok
+bash -c '
+T=$(mktemp -d); trap "rm -rf \"$T\"" EXIT
+echo "=== 1. SYNTAX, SHORTCUTS & SHARE HOOKS ==="
+for f in /storage/emulated/0/Termux/*.sh "$HOME/bin/termux-url-opener" "$HOME/bin/termux-file-editor"; do
+  bash -n "$f" && echo "[OK] $f" || echo "[FAIL] $f"
+done
+ls -1 "$PREFIX/bin/tiktok" "$PREFIX/bin/dl" "$PREFIX/bin/q"
+
+echo "=== 2. FFMPEG, BVC2 & PYTHON STACK ==="
+"$PREFIX/opt/ffmpeg-bvc2/bin/ffmpeg" -hide_banner -decoders 2>/dev/null | grep -E "\bbvc2\b" && echo "[OK] BVC2 decoder" || echo "[FAIL] BVC2 decoder"
+yt-dlp --version
+python3 -c "import curl_cffi; print(\"curl_cffi:\", curl_cffi.__version__)"
+
+echo "=== 3. QUEUE SELFTEST & CONFIG ==="
+q selftest && q status && q percent
+
+echo "=== 4. ASSET MOVER & MAGIC-BYTE TEST ==="
+mkdir -p "$T/sd/Download/yt-dlp"
+python3 -c "import base64,os,time; p=base64.b64decode(\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=\"); [(open(f,\"wb\").write(p), os.utime(f,(time.time()-10,time.time()-10))) for f in (\"$T/sd/Download/yt-dlp/a.png\",\"$T/sd/Download/yt-dlp/b_noext\")]"
+MEDIA_DIR="$T/sd" bash /storage/emulated/0/Termux/move_assets.sh
+ls -1 "$T/sd/Pictures/TikTok_Assets/"
+
+echo "=== 5. PROCESSES, LOCKS & RECENT LOGS ==="
+ps -ef | grep -E "[w]orker\.sh|[w]ebui\.py|[m]aster_run\.sh|[f]fmpeg|[y]t-dlp" || echo "No active workers"
+ls -la "${TMPDIR:-$PREFIX/tmp}"/media_pipeline.lock* /storage/emulated/0/Movies/NormalizedVideo/.tmp 2>/dev/null || echo "No stale locks"
+tail -n 15 /storage/emulated/0/Termux/media_processor_log.txt 2>/dev/null || echo "No log file yet"
+'
+mkdir -p ~/ota_mitm && cd ~/ota_mitm
+openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.crt -days 365 -subj "/CN=TermuxOTA"
+HASH=$(openssl x509 -inform PEM -subject_hash_old -in ca.crt | head -1)
+cp ca.crt ${HASH}.0
+su -mm -c "
+mkdir -p /data/local/tmp/cacerts
+cp /apex/com.android.conscrypt/cacerts/* /data/local/tmp/cacerts/
+cp /data/data/com.termux/files/home/ota_mitm/*.0 /data/local/tmp/cacerts/
+chmod 644 /data/local/tmp/cacerts/*
+chcon -R u:object_r:system_security_cacerts_file:s0 /data/local/tmp/cacerts
+mount --bind /data/local/tmp/cacerts /apex/com.android.conscrypt/cacerts
+mount --bind /data/local/tmp/cacerts /system/etc/security/cacerts
+"
+cat << 'EOF' > ~/ota_mitm/proxy_ota.py
+import os, socket, ssl, struct, subprocess, threading
+
+CA_DIR = os.path.expanduser("~/ota_mitm")
+CUR_VER = b"BR31230607V276"
+FAKE_VER = b"BR31220607V100"
+cert_lock = threading.Lock()
+
+def get_cert(host):
+    safe = host.replace(":", "_")
+    crt = f"{CA_DIR}/{safe}.crt"
+    key = f"{CA_DIR}/{safe}.key"
+    ext = f"{CA_DIR}/{safe}.ext"
+    with cert_lock:
+        if not os.path.exists(crt):
+            try:
+                socket.inet_aton(host)
+                san = f"IP:{host}"
+            except OSError:
+                san = f"DNS:{host}"
+            with open(ext, "w") as f:
+                f.write(f"subjectAltName={san}\n")
+            subprocess.run(["openssl", "req", "-newkey", "rsa:2048", "-nodes",
+                            "-keyout", key, "-subj", f"/CN={host}"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+            # Generate CSR lalu sign dengan CA
+            csr = f"{CA_DIR}/{safe}.csr"
+            subprocess.run(["openssl", "req", "-new", "-key", key, "-out", csr,
+                            "-subj", f"/CN={host}"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+            subprocess.run(["openssl", "x509", "-req", "-in", csr,
+                            "-CA", f"{CA_DIR}/ca.crt", "-CAkey", f"{CA_DIR}/ca.key",
+                            "-CAcreateserial", "-out", crt, "-days", "30", "-extfile", ext],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    return crt, key
+
+def relay(src, dst, spoof=False, tag=""):
+    try:
+        while True:
+            data = src.recv(8192)
+            if not data:
+                break
+            if spoof and CUR_VER in data:
+                data = data.replace(CUR_VER, FAKE_VER)
+                print(f"[SPOOFED {tag}] Versi firmware diubah ke {FAKE_VER.decode()}")
+            if not spoof and any(k in data for k in (b"BR31", b".bin", b"ota", b"version")):
+                print(f"[RESP {tag}] {data[:400]!r}")
+            dst.sendall(data)
+    except Exception:
+        pass
+    finally:
+        for s in (src, dst):
+            try: s.close()
+            except Exception: pass
+
+def handle(client):
+    try:
+        dst_raw = client.getsockopt(socket.IPPROTO_IP, 80, 16)
+        _, orig_port, ip_bytes = struct.unpack("!HH4s8x", dst_raw)
+        orig_ip = socket.inet_ntoa(ip_bytes)
+        sni = [orig_ip]
+
+        if orig_port == 443:
+            def sni_cb(ssl_sock, server_name, initial_ctx):
+                host = server_name or orig_ip
+                sni[0] = host
+                crt, key = get_cert(host)
+                ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                ctx.set_alpn_protocols(["http/1.1"])
+                ctx.load_cert_chain(crt, key)
+                ssl_sock.context = ctx
+
+            base_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            base_ctx.sni_callback = sni_cb
+            c_sock = base_ctx.wrap_socket(client, server_side=True)
+
+            raw_up = socket.create_connection((orig_ip, orig_port), timeout=10)
+            up_ctx = ssl.create_default_context()
+            up_ctx.check_hostname = False
+            up_ctx.verify_mode = ssl.CERT_NONE
+            up_ctx.set_alpn_protocols(["http/1.1"])
+            u_sock = up_ctx.wrap_socket(raw_up, server_hostname=sni[0])
+        else:
+            c_sock = client
+            u_sock = socket.create_connection((orig_ip, orig_port), timeout=10)
+
+        print(f"[CONN] {sni[0]}:{orig_port}")
+        threading.Thread(target=relay, args=(c_sock, u_sock, True, sni[0]), daemon=True).start()
+        threading.Thread(target=relay, args=(u_sock, c_sock, False, sni[0]), daemon=True).start()
+    except Exception as e:
+        print(f"[ERR] {e}")
+        client.close()
+
+srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+srv.bind(("127.0.0.1", 8080))
+srv.listen(64)
+print("Proxy OTA siap di 127.0.0.1:8080...")
+while True:
+    c, _ = srv.accept()
+    threading.Thread(target=handle, args=(c,), daemon=True).start()
+EOF
+
+APP_UID=$(su -c "stat -c %u /data/data/com.blackshark.toolbox.mi")
+su -c "
+am force-stop com.blackshark.toolbox.mi
+rm -rf /data/data/com.blackshark.toolbox.mi/cache/*
+iptables -t nat -A OUTPUT -p tcp -m owner --uid-owner $APP_UID --dport 80 -j REDIRECT --to-ports 8080
+iptables -t nat -A OUTPUT -p tcp -m owner --uid-owner $APP_UID --dport 443 -j REDIRECT --to-ports 8080
+"
+python ~/ota_mitm/proxy_ota.py
+clear
+APP_UID=$(su -c "stat -c %u /data/data/com.blackshark.toolbox.mi")
+su -c "
+am force-stop com.blackshark.toolbox.mi
+rm -rf /data/data/com.blackshark.toolbox.mi/cache/*
+iptables -t nat -A OUTPUT -p tcp -m owner --uid-owner $APP_UID --dport 80 -j REDIRECT --to-ports 8080
+iptables -t nat -A OUTPUT -p tcp -m owner --uid-owner $APP_UID --dport 443 -j REDIRECT --to-ports 8080
+"
+python ~/ota_mitm/proxy_ota.py
