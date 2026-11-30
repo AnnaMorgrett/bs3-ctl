@@ -6,13 +6,36 @@ import android.os.Looper;
 import android.system.Os;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.util.UUID;
 
 public class Bs3Ctl {
+    static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
+    static final UUID CH_WRITE = UUID.fromString("0000a001-0000-1000-8000-00805f9b34fb");
+    static final UUID CH_NOTIFY = UUID.fromString("0000a002-0000-1000-8000-00805f9b34fb");
+
+    static volatile boolean gotTelemetry = false;
+
     static byte[] hex(String s) {
         byte[] b = new byte[s.length() / 2];
         for (int i = 0; i < s.length(); i += 2)
             b[i / 2] = (byte) Integer.parseInt(s.substring(i, i + 2), 16);
         return b;
+    }
+
+    static String toHex(byte[] b) {
+        if (b == null) return "null";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < b.length; i++) {
+            if (i > 0) sb.append(' ');
+            sb.append(String.format("%02X", b[i] & 0xFF));
+        }
+        return sb.toString();
+    }
+
+    static String describeNtc(int adc) {
+        if (adc <= 165) return "Idle / Ambient (~25-30C)";
+        if (adc <= 215) return "Active Cooling (above freeze floor)";
+        return "Sub-Zero Freeze Regulation (-5C to -9C cutoff band)";
     }
 
     static void writeNoResp(BluetoothGatt gatt, BluetoothGattCharacteristic ch, byte[] data) throws Exception {
@@ -68,11 +91,11 @@ public class Bs3Ctl {
 
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {
-            System.out.println("Usage: bs3 <MAC> <FAN_HEX|off> [TEC_HEX]");
+            System.out.println("Usage: bs3 <MAC> <FAN_HEX|off|status> [TEC_HEX]");
             System.exit(1);
         }
         final String mac = args[0].toUpperCase();
-        final String fanArg = args[1].toUpperCase();
+        final String cmdArg = args[1].toUpperCase();
         final String tecArg = args.length >= 3 ? args[2].toUpperCase() : null;
 
         if (Os.getuid() == 0) {
@@ -109,50 +132,72 @@ public class Bs3Ctl {
         System.out.println("Connecting to " + mac + "...");
 
         dev.connectGatt(ctx, false, new BluetoothGattCallback() {
+            BluetoothGattCharacteristic wrCh = null;
+            BluetoothGattCharacteristic ntCh = null;
+
             @Override
             public void onConnectionStateChange(BluetoothGatt gatt, int status, int newState) {
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
                     gatt.discoverServices();
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                    if (status != BluetoothGatt.GATT_SUCCESS) {
+                    if (status != BluetoothGatt.GATT_SUCCESS && !gotTelemetry) {
                         System.out.println("Disconnected with GATT status: " + status);
                     }
-                    System.exit(status == 0 ? 0 : 1);
+                    System.exit((status == 0 || gotTelemetry) ? 0 : 1);
                 }
             }
 
             @Override
             public void onServicesDiscovered(BluetoothGatt gatt, int status) {
                 try {
-                    BluetoothGattCharacteristic target = null;
                     for (BluetoothGattService svc : gatt.getServices()) {
                         String su = svc.getUuid().toString().toLowerCase();
                         if (su.startsWith("00001800") || su.startsWith("00001801")) continue;
                         for (BluetoothGattCharacteristic ch : svc.getCharacteristics()) {
-                            if ((ch.getProperties() & BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) {
-                                target = ch;
-                                break;
+                            if (ch.getUuid().equals(CH_WRITE)) wrCh = ch;
+                            else if (ch.getUuid().equals(CH_NOTIFY)) ntCh = ch;
+                            else if (wrCh == null && (ch.getProperties() & BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) {
+                                wrCh = ch;
                             }
                         }
-                        if (target != null) break;
                     }
-                    if (target == null) {
-                        System.out.println("Target characteristic not found");
+
+                    if (wrCh == null) {
+                        System.out.println("Write characteristic (0000a001) not found");
                         gatt.disconnect();
                         System.exit(1);
                     }
-                    if (fanArg.equals("OFF")) {
-                        writeNoResp(gatt, target, hex("0501080000"));
+
+                    if (cmdArg.equals("STATUS")) {
+                        if (ntCh == null) {
+                            System.out.println("Notify characteristic (0000a002) not found");
+                            gatt.disconnect();
+                            System.exit(1);
+                        }
+                        gatt.setCharacteristicNotification(ntCh, true);
+                        BluetoothGattDescriptor cccd = ntCh.getDescriptor(CCCD);
+                        if (cccd == null) {
+                            System.out.println("CCCD (0x2902) not found on 0000a002");
+                            gatt.disconnect();
+                            System.exit(1);
+                        }
+                        cccd.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
+                        gatt.writeDescriptor(cccd);
+                        return;
+                    }
+
+                    if (cmdArg.equals("OFF")) {
+                        writeNoResp(gatt, wrCh, hex("0501080000"));
                         Thread.sleep(150);
                         System.out.println("BR31: OFF");
                     } else {
-                        writeNoResp(gatt, target, hex("0501080001"));
+                        writeNoResp(gatt, wrCh, hex("0501080001"));
                         Thread.sleep(150);
-                        writeNoResp(gatt, target, hex("05020000" + fanArg));
+                        writeNoResp(gatt, wrCh, hex("05020000" + cmdArg));
                         Thread.sleep(150);
-                        System.out.println("BR31: ON | Fan=0x" + fanArg);
+                        System.out.println("BR31: ON | Fan=0x" + cmdArg);
                         if (tecArg != null) {
-                            writeNoResp(gatt, target, hex("05050000" + tecArg));
+                            writeNoResp(gatt, wrCh, hex("05050000" + tecArg));
                             Thread.sleep(150);
                             System.out.println("BR31: TEC=0x" + tecArg);
                         }
@@ -164,6 +209,58 @@ public class Bs3Ctl {
                 } catch (Exception e) {
                     e.printStackTrace();
                     System.exit(1);
+                }
+            }
+
+            @Override
+            public void onDescriptorWrite(final BluetoothGatt gatt, BluetoothGattDescriptor d, int status) {
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    System.out.println("Failed to subscribe to notifications: status=" + status);
+                    gatt.disconnect();
+                    System.exit(1);
+                }
+                new Thread(new Runnable() {
+                    public void run() {
+                        try {
+                            Thread.sleep(250);
+                            writeNoResp(gatt, wrCh, hex("0506000000"));
+                            Thread.sleep(900);
+                            if (!gotTelemetry) {
+                                writeNoResp(gatt, wrCh, hex("0506000000"));
+                                Thread.sleep(1200);
+                            }
+                            if (!gotTelemetry) {
+                                System.out.println("No telemetry response received for 0x06 poll");
+                                gatt.disconnect();
+                                Thread.sleep(150);
+                                gatt.close();
+                                System.exit(1);
+                            }
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                            System.exit(1);
+                        }
+                    }
+                }).start();
+            }
+
+            @Override
+            public void onCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic ch) {
+                byte[] v = ch.getValue();
+                if (v != null && v.length >= 10 && (v[1] & 0xFF) == 0x06) {
+                    gotTelemetry = true;
+                    int ntc = v[7] & 0xFF;
+                    System.out.println("BR31 Telemetry:");
+                    System.out.println("  Raw Frame : " + toHex(v));
+                    System.out.printf("  Cold NTC  : 0x%02X (%d) — %s%n", ntc, ntc, describeNtc(ntc));
+                    System.out.printf("  Payload   : [%d, %d, %d, %d, %d]%n",
+                        v[5] & 0xFF, v[6] & 0xFF, v[7] & 0xFF, v[8] & 0xFF, v[9] & 0xFF);
+                    try {
+                        gatt.disconnect();
+                        Thread.sleep(150);
+                        gatt.close();
+                    } catch (Exception ignored) {}
+                    System.exit(0);
                 }
             }
         }, BluetoothDevice.TRANSPORT_LE);
