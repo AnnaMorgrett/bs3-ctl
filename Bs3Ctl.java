@@ -213,13 +213,15 @@ public class Bs3Ctl {
                         System.out.println("BR31: OFF");
                     } else {
                         writeNoResp(gatt, wrCh, hex("0501080001"));
-                        Thread.sleep(150);
+                        Thread.sleep(120);
+                        writeNoResp(gatt, wrCh, hex("0502100000"));
+                        Thread.sleep(120);
                         writeNoResp(gatt, wrCh, hex("05020000" + cmdArg));
-                        Thread.sleep(150);
-                        System.out.println("BR31: ON | Fan=0x" + cmdArg);
+                        Thread.sleep(120);
+                        System.out.println("BR31: ON (Manual) | Fan=0x" + cmdArg);
                         if (tecArg != null) {
                             writeNoResp(gatt, wrCh, hex("05050000" + tecArg));
-                            Thread.sleep(150);
+                            Thread.sleep(120);
                             System.out.println("BR31: TEC=0x" + tecArg);
                         }
                     }

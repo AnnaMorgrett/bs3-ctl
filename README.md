@@ -15,10 +15,9 @@ Instead of relying on the bloated Flutter companion app (`com.blackshark.flutter
 
 ## CLI Usage
 
-    bs3            # Power ON + Fan Max Overdrive (0xFA)
-    bs3 fa         # Power ON + Fan Max Overdrive (0xFA)
-    bs3 64         # Power ON + Fan 100% standard (0x64)
-    bs3 fa 64      # Power ON + Fan Overdrive (0xFA) + TEC 100% (0x64)
+    bs3            # Power ON (Manual) + Fan Max (0xFA) + TEC Max (0xFA)
+    bs3 max        # Power ON (Manual) + Fan Max (0xFA) + TEC Max (0xFA)
+    bs3 fa 64      # Power ON (Manual) + Fan Overdrive (0xFA) + TEC 0x64
     bs3 status     # Poll live 8A 06 telemetry & cold-plate NTC ADC value
     bs3 off        # Power OFF (Fan + TEC)
 
